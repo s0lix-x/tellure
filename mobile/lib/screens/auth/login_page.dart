@@ -2,14 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../../config/api_client.dart';
 import '../../config/app_theme.dart';
+import '../admin/admin_main_page.dart';
 import '../customer/main_page.dart';
 import 'register_page.dart';
 
 class LoginPage extends StatefulWidget {
-  const LoginPage({super.key, this.initialEmail = '', this.message});
-
-  final String initialEmail;
-  final String? message;
+  const LoginPage({super.key});
 
   @override
   State<LoginPage> createState() => _LoginPageState();
@@ -17,19 +15,11 @@ class LoginPage extends StatefulWidget {
 
 class _LoginPageState extends State<LoginPage> {
   final _formKey = GlobalKey<FormState>();
-  late final _emailController = TextEditingController(
-    text: widget.initialEmail,
-  );
+  final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _loading = false;
   bool _hidePassword = true;
   String? _message;
-
-  @override
-  void initState() {
-    super.initState();
-    _message = widget.message;
-  }
 
   @override
   void dispose() {
@@ -39,14 +29,15 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   Future<void> _openRegister() async {
-    final email = await Navigator.push<String>(
+    final registered = await Navigator.push<bool>(
       context,
       MaterialPageRoute(builder: (context) => const RegisterPage()),
     );
-    if (email != null && mounted) {
+    if (registered == true && mounted) {
+      _emailController.clear();
+      _passwordController.clear();
       setState(() {
-        _emailController.text = email;
-        _message = 'Akun berhasil dibuat. Silakan masuk.';
+        _message = null;
       });
     }
   }
@@ -74,10 +65,15 @@ class _LoginPageState extends State<LoginPage> {
       }
 
       await ApiService.saveToken(data['token'] as String);
+      final user = data['user'];
+      final isAdmin = user is Map && user['role'] == 'admin';
       if (!mounted) return;
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (context) => const MainPage()),
+        MaterialPageRoute(
+          builder: (context) =>
+              isAdmin ? const AdminMainPage() : const MainPage(),
+        ),
       );
     } catch (error) {
       if (!mounted) return;

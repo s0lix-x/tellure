@@ -77,6 +77,19 @@ class ApiService {
     return readResponse(response);
   }
 
+  static Future<Map<String, dynamic>> patch(
+    String endpoint,
+    Map<String, dynamic> data,
+  ) async {
+    final response = await http.patch(
+      Uri.parse('$baseUrl$endpoint'),
+      headers: await getHeaders(),
+      body: jsonEncode(data),
+    );
+
+    return readResponse(response);
+  }
+
   static Future<Map<String, dynamic>> delete(String endpoint) async {
     final response = await http.delete(
       Uri.parse('$baseUrl$endpoint'),

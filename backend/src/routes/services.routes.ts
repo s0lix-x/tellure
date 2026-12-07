@@ -11,6 +11,6 @@ const router = Router();
 
 router.get("/", getAllServices);
 router.post("/", verifyToken, isAdmin, uploadSingleImage, createService);
-router.delete("/", verifyToken, isAdmin, deleteService)
+router.delete("/:id", verifyToken, isAdmin, deleteService);
 
 export default router;

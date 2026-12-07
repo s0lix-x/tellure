@@ -49,7 +49,7 @@ class _RegisterPageState extends State<RegisterPage> {
       }
 
       if (!mounted) return;
-      Navigator.pop(context, _emailController.text.trim());
+      Navigator.pop(context, true);
     } catch (error) {
       if (!mounted) return;
       setState(() {

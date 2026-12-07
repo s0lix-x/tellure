@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../config/api_client.dart';
 import '../../config/app_theme.dart';
+import '../admin/admin_main_page.dart';
 import '../customer/main_page.dart';
 import 'login_page.dart';
 
@@ -13,34 +14,58 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen> {
-  late final Future<String?> _token;
+  late Future<String?> _role;
 
   @override
   void initState() {
     super.initState();
-    _token = _loadToken();
+    _role = _loadRole();
   }
 
-  Future<String?> _loadToken() async {
-    final token = ApiService.getToken();
+  Future<String?> _loadRole() async {
+    final token = await ApiService.getToken();
     await Future.delayed(const Duration(seconds: 1));
-    return token;
+    if (token == null || token.isEmpty) return null;
+
+    final response = await ApiService.get('/api/v1/users/me');
+    if (response['success'] != true) {
+      throw Exception(response['message'] ?? 'Gagal memuat profil.');
+    }
+
+    final profile = response['data'];
+    if (profile is! Map) {
+      throw const FormatException('Data profil tidak valid.');
+    }
+    return profile['role']?.toString() ?? 'customer';
   }
 
   @override
   Widget build(BuildContext context) {
     return FutureBuilder<String?>(
-      future: _token,
+      future: _role,
       builder: (context, snapshot) {
         if (snapshot.hasError) {
-          return Scaffold(body: Center(child: Text(snapshot.error.toString())));
+          return Scaffold(
+            body: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(snapshot.error.toString()),
+                  TextButton(
+                    onPressed: () => setState(() => _role = _loadRole()),
+                    child: const Text('Coba lagi'),
+                  ),
+                ],
+              ),
+            ),
+          );
         }
 
         if (snapshot.connectionState == ConnectionState.done) {
-          if (snapshot.data != null && snapshot.data!.isNotEmpty) {
-            return const MainPage();
-          }
-          return const LoginPage();
+          if (snapshot.data == null) return const LoginPage();
+          return snapshot.data == 'admin'
+              ? const AdminMainPage()
+              : const MainPage();
         }
 
         return Scaffold(

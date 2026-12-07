@@ -1,4 +1,5 @@
 import express from "express";
+import cors from "cors";
 import "dotenv/config";
 import type { Request, Response } from "express";
 import authRoutes from "./routes/auth.routes";
@@ -12,6 +13,14 @@ import usersRoutes from "./routes/users.routes";
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+
+app.use(
+  cors({
+    origin: /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/,
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization", "Accept"],
+  }),
+);
 
 app.use(express.json());
 

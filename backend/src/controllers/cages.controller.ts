@@ -1,7 +1,7 @@
 import { Request, Response } from "express";
 import { eq } from "drizzle-orm";
 import { db } from "../config/db";
-import { cages } from "../config/schema";
+import { bookings, cages } from "../config/schema";
 import {
   deleteFromCloudinary,
   uploadToCloudinary,
@@ -130,6 +130,20 @@ export const deleteCage = async (req: Request, res: Response) => {
       return res.status(404).json({
         success: false,
         message: "Kandang tidak ditemukan",
+      });
+    }
+
+    const [booking] = await db
+      .select({ id: bookings.id })
+      .from(bookings)
+      .where(eq(bookings.cageId, id))
+      .limit(1);
+
+    if (booking) {
+      return res.status(409).json({
+        success: false,
+        message:
+          "Kandang sudah memiliki booking dan tidak bisa dihapus. Nonaktifkan kandang melalui menu edit.",
       });
     }
 
