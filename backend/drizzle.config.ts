@@ -3,6 +3,14 @@ import dotenv from "dotenv";
 
 dotenv.config();
 
+const dbSslCaBase64 = process.env.DB_SSL_CA_BASE64;
+const ssl = dbSslCaBase64
+  ? {
+      ca: Buffer.from(dbSslCaBase64, "base64").toString("utf8"),
+      rejectUnauthorized: true,
+    }
+  : undefined;
+
 export default defineConfig({
   schema: "./src/config/schema.ts",
   dialect: "mysql",
@@ -12,5 +20,6 @@ export default defineConfig({
     user: process.env.DB_USER!,
     password: process.env.DB_PASSWORD,
     database: process.env.DB_NAME!,
+    ...(ssl ? { ssl } : {}),
   },
 });
