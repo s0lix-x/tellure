@@ -100,7 +100,7 @@ export const getCareUpdatesByBooking = async (
     return res.status(200).json({
       success: true,
       message: "Jurnal foto berhasil diambil.",
-      data: { updates },
+      data: updates,
     });
   } catch (error) {
     console.error(error);

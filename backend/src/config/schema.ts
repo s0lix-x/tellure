@@ -6,6 +6,7 @@ import {
   text,
   timestamp,
   boolean,
+  uniqueIndex,
 } from "drizzle-orm/mysql-core";
 
 export const USER_ROLES = ["user", "admin"] as const;
@@ -80,6 +81,24 @@ export const bookings = mysqlTable("bookings", {
   status: mysqlEnum("status", BOOKING_STATUSES).notNull().default("pending"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
+
+export const bookingServices = mysqlTable(
+  "booking_services",
+  {
+    id: int("id").primaryKey().autoincrement(),
+    bookingId: int("booking_id")
+      .notNull()
+      .references(() => bookings.id, { onDelete: "cascade" }),
+    serviceId: int("service_id")
+      .notNull()
+      .references(() => services.id, { onDelete: "cascade" }),
+  },
+  (table) => ({
+    bookingServiceUnique: uniqueIndex(
+      "booking_services_booking_service_unique",
+    ).on(table.bookingId, table.serviceId),
+  }),
+);
 
 export const bookingStatusHistory = mysqlTable("booking_status_history", {
   id: int("id").primaryKey().autoincrement(),

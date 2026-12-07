@@ -47,7 +47,7 @@ export const createCage = async (req: Request, res: Response) => {
     return res.status(201).json({
       success: true,
       message: "Kandang berhasil dibuat.",
-      data: { newCage },
+      data: newCage,
     });
   } catch (error) {
     console.error(error);
@@ -66,7 +66,7 @@ export const getAllCages = async (req: Request, res: Response) => {
     return res.status(200).json({
       success: true,
       message: "Berhasil mengambil data kandang.",
-      data: { cages: data },
+      data,
     });
   } catch (error) {
     console.error(error);
@@ -101,7 +101,7 @@ export const getCageById = async (req: Request, res: Response) => {
     return res.status(200).json({
       success: true,
       message: "Detail kandang berhasil diambil.",
-      data: { cage: cage },
+      data: cage,
     });
   } catch (error) {
     console.error(error);

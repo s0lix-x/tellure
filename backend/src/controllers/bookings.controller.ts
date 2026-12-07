@@ -2,13 +2,14 @@ import { Request, Response } from "express";
 import { db } from "../config/db";
 import {
   bookings,
+  bookingServices,
   cages,
   services,
   bookingStatusHistory,
   careUpdates,
 } from "../config/schema";
 import { createBookingSchema } from "../validations/booking.validation";
-import { eq, and, lt, gt, desc } from "drizzle-orm";
+import { eq, and, lt, gt, desc, inArray } from "drizzle-orm";
 
 const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
 const validStatuses = ["approved", "rejected", "completed", "cancelled"];
@@ -56,13 +57,32 @@ export const createBooking = async (
       });
     }
 
-    let totalPrice = cage.price * durationDays;
-    if (parsed.data.serviceId) {
-      const service = await db.query.services.findFirst({
-        where: eq(services.id, parsed.data.serviceId),
+    const serviceIds = [
+      ...new Set(
+        parsed.data.serviceIds ??
+          (parsed.data.serviceId ? [parsed.data.serviceId] : []),
+      ),
+    ];
+    const selectedServices = serviceIds.length
+      ? await db
+          .select({
+            id: services.id,
+            name: services.name,
+            price: services.price,
+          })
+          .from(services)
+          .where(inArray(services.id, serviceIds))
+      : [];
+
+    if (selectedServices.length !== serviceIds.length) {
+      return res.status(400).json({
+        success: false,
+        message: "Salah satu layanan tidak ditemukan.",
       });
-      if (service) totalPrice += service.price;
     }
+    const totalPrice =
+      cage.price * durationDays +
+      selectedServices.reduce((total, service) => total + service.price, 0);
 
     const conflict = await db.query.bookings.findFirst({
       where: and(
@@ -84,7 +104,7 @@ export const createBooking = async (
       .values({
         userId,
         cageId: parsed.data.cageId,
-        serviceId: parsed.data.serviceId || null,
+        serviceId: serviceIds[0] ?? null,
         petName: parsed.data.petName,
         petType: parsed.data.petType,
         petDescription: parsed.data.petDescription || "",
@@ -95,6 +115,15 @@ export const createBooking = async (
         status: "pending",
       })
       .$returningId();
+
+    if (serviceIds.length > 0) {
+      await db.insert(bookingServices).values(
+        serviceIds.map((serviceId) => ({
+          bookingId: newBooking.id,
+          serviceId,
+        })),
+      );
+    }
 
     await db.insert(bookingStatusHistory).values({
       bookingId: newBooking.id,
@@ -109,7 +138,11 @@ export const createBooking = async (
     return res.status(201).json({
       success: true,
       message: "Booking berhasil diajukan.",
-      data: bookingDetail,
+      data: {
+        ...bookingDetail,
+        serviceIds,
+        services: selectedServices,
+      },
     });
   } catch (error) {
     console.error(error);
@@ -157,10 +190,41 @@ export const getBookingById = async (
       .where(eq(careUpdates.bookingId, id))
       .orderBy(desc(careUpdates.createdAt));
 
+    let bookingServicesList = await db
+      .select({
+        id: services.id,
+        name: services.name,
+        price: services.price,
+      })
+      .from(bookingServices)
+      .innerJoin(services, eq(bookingServices.serviceId, services.id))
+      .where(eq(bookingServices.bookingId, id));
+
+    if (bookingServicesList.length === 0 && booking.serviceId != null) {
+      const legacyService = await db.query.services.findFirst({
+        where: eq(services.id, booking.serviceId),
+      });
+      if (legacyService) {
+        bookingServicesList = [
+          {
+            id: legacyService.id,
+            name: legacyService.name,
+            price: legacyService.price,
+          },
+        ];
+      }
+    }
+
     return res.status(200).json({
       success: true,
       message: "Detail booking berhasil diambil.",
-      data: { ...booking, statusHistory, journals },
+      data: {
+        ...booking,
+        serviceIds: bookingServicesList.map((service) => service.id),
+        services: bookingServicesList,
+        statusHistory,
+        journals,
+      },
     });
   } catch (error) {
     console.error(error);

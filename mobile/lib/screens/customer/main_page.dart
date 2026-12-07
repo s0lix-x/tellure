@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../config/app_theme.dart';
+import 'account_page.dart';
 import 'cage_catalog_page.dart';
 import 'home_page.dart';
+import 'my_bookings_page.dart';
 
 class MainPage extends StatefulWidget {
   const MainPage({super.key});
@@ -17,10 +19,10 @@ class _MainPageState extends State<MainPage> {
   @override
   Widget build(BuildContext context) {
     final pages = [
-      const HomePage(),
-      const CageCatalogPage(),
-      const _PlaceholderPage(title: 'Booking'),
-      const _PlaceholderPage(title: 'Akun'),
+      HomePage(onBookingSuccess: _openHome),
+      CageCatalogPage(onBookingSuccess: _openHome),
+      const MyBookingsPage(),
+      const AccountPage(),
     ];
 
     return Scaffold(
@@ -45,6 +47,10 @@ class _MainPageState extends State<MainPage> {
         ),
       ),
     );
+  }
+
+  void _openHome() {
+    setState(() => _selectedIndex = 0);
   }
 
   Widget _buildNavigationItem(int index, IconData icon, String label) {
@@ -80,19 +86,6 @@ class _MainPageState extends State<MainPage> {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _PlaceholderPage extends StatelessWidget {
-  const _PlaceholderPage({required this.title});
-
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Text(title, style: Theme.of(context).textTheme.titleLarge),
     );
   }
 }

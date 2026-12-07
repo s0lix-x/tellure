@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../config/api_client.dart';
+import 'cage_detail_page.dart';
 
 class CageCatalogPage extends StatefulWidget {
-  const CageCatalogPage({super.key});
+  const CageCatalogPage({super.key, this.onBookingSuccess});
+
+  final VoidCallback? onBookingSuccess;
 
   @override
   State<CageCatalogPage> createState() => _CageCatalogPageState();
@@ -131,45 +134,61 @@ class _CageCatalogPageState extends State<CageCatalogPage> {
       decimalDigits: 0,
     ).format(cage['price']);
 
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: Padding(
-        padding: const EdgeInsets.all(8),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: imageUrl.isEmpty
-                  ? Container(
-                      color: const Color(0xFFF0F1F6),
-                      child: const Center(child: Icon(Icons.image_outlined)),
-                    )
-                  : Image.network(
-                      imageUrl,
-                      width: double.infinity,
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) => Container(
+    return InkWell(
+      key: ValueKey('cage-card-${cage['id']}'),
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => CageDetailPage(
+              cage: cage,
+              onBookingSuccess: widget.onBookingSuccess,
+            ),
+          ),
+        );
+      },
+      child: Card(
+        clipBehavior: Clip.antiAlias,
+        child: Padding(
+          padding: const EdgeInsets.all(8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: imageUrl.isEmpty
+                    ? Container(
                         color: const Color(0xFFF0F1F6),
                         child: const Center(child: Icon(Icons.image_outlined)),
+                      )
+                    : Image.network(
+                        imageUrl,
+                        width: double.infinity,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) => Container(
+                          color: const Color(0xFFF0F1F6),
+                          child: const Center(
+                            child: Icon(Icons.image_outlined),
+                          ),
+                        ),
                       ),
-                    ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              cage['name'].toString(),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontWeight: FontWeight.w700),
-            ),
-            Text('$price/malam'),
-            Text(
-              available ? 'Tersedia' : 'Tidak tersedia',
-              style: TextStyle(
-                color: available ? Colors.green : Colors.orange,
-                fontSize: 12,
               ),
-            ),
-          ],
+              const SizedBox(height: 8),
+              Text(
+                cage['name'].toString(),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+              Text('$price/malam'),
+              Text(
+                available ? 'Tersedia' : 'Tidak tersedia',
+                style: TextStyle(
+                  color: available ? Colors.green : Colors.orange,
+                  fontSize: 12,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
